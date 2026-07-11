@@ -6,6 +6,7 @@ import (
 	"io"
 	"net"
 	"net/url"
+	"time"
 )
 
 // A Dialer holds SOCKS-specific options.
@@ -30,6 +31,12 @@ type Dialer struct {
 	// function. It must be non-nil when AuthMethods is not empty.
 	// It must return an error when the authentication is failed.
 	Authenticate func(context.Context, io.ReadWriter, AuthMethod) error
+
+	// Timeout bounds each phase of connection establishment (the dial
+	// to the proxy server and the SOCKS handshake), not their sum. It
+	// applies in addition to any deadline on the dial context, whichever
+	// is sooner. A Timeout of zero means no timeout.
+	Timeout time.Duration
 }
 
 // DialContext connects to the provided address on the provided
@@ -59,7 +66,7 @@ func (d *Dialer) DialContext(ctx context.Context, network, address string) (net.
 	if d.ProxyDial != nil {
 		conn, err = d.ProxyDial(ctx, d.proxyNetwork, d.proxyAddress)
 	} else {
-		var dd net.Dialer
+		dd := net.Dialer{Timeout: d.Timeout}
 		conn, err = dd.DialContext(ctx, d.proxyNetwork, d.proxyAddress)
 	}
 	if err != nil {
@@ -94,7 +101,7 @@ func (d *Dialer) ListenPacket(ctx context.Context, network, address string) (net
 	if d.ProxyDial != nil {
 		conn, err = d.ProxyDial(ctx, d.proxyNetwork, d.proxyAddress)
 	} else {
-		var dd net.Dialer
+		dd := net.Dialer{Timeout: d.Timeout}
 		conn, err = dd.DialContext(ctx, d.proxyNetwork, d.proxyAddress)
 	}
 	if err != nil {

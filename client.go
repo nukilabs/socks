@@ -14,12 +14,24 @@ var (
 	aLongTimeAgo = time.Unix(1, 0)
 )
 
+// deadline returns the earliest of the context's deadline and
+// now plus the dialer's Timeout.
+func (d *Dialer) deadline(ctx context.Context) (time.Time, bool) {
+	deadline, ok := ctx.Deadline()
+	if d.Timeout > 0 {
+		if t := time.Now().Add(d.Timeout); !ok || t.Before(deadline) {
+			return t, true
+		}
+	}
+	return deadline, ok
+}
+
 func (d *Dialer) connect(ctx context.Context, c net.Conn, address string, cmd Command) (_ *Addr, ctxErr error) {
 	host, port, err := splitHostPort(address)
 	if err != nil {
 		return nil, err
 	}
-	if deadline, ok := ctx.Deadline(); ok && !deadline.IsZero() {
+	if deadline, ok := d.deadline(ctx); ok && !deadline.IsZero() {
 		c.SetDeadline(deadline)
 		defer c.SetDeadline(noDeadline)
 	}
