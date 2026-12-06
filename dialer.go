@@ -153,6 +153,11 @@ func (d *Dialer) SupportHTTP3() bool {
 	return true
 }
 
+// Network returns the network unchanged, the proxy has no address family restriction.
+func (d *Dialer) Network(network string) string {
+	return network
+}
+
 // NewDialer returns a new Dialer that dials through the provided
 // proxy server's address.
 func NewDialer(u *url.URL) (*Dialer, error) {
